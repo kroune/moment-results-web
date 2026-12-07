@@ -12,6 +12,8 @@ npm run dev
 
 `VITE_API_BASE_URL` defaults to `http://localhost:8081`. The app requests `GET $VITE_API_BASE_URL/api/results/v1/snapshot` with `Authorization: Bearer <key>`. The key is entered in the UI, persisted in localStorage only after a successful response, and never placed in the URL or build environment.
 
+Для проверки интерфейса без API откройте `http://localhost:5173/?demo=1` в dev-режиме. Загружается только синтетический снимок; запросы к API и сохранение ключа не выполняются. Параметр игнорируется в production.
+
 A strict CSP allows scripts only from this site and API connections only to the configured origin. Configure CORS on the API for the deployed site.
 
 ## Checks and build

@@ -11,6 +11,14 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: './',
+    plugins: [{
+      name: 'development-csp',
+      transformIndexHtml(html) {
+        // Vite injects imported CSS as inline styles only during development.
+        if (mode === 'development') return html.replace("style-src 'self';", "style-src 'self' 'unsafe-inline';");
+        return html;
+      },
+    }],
     define: {
       'import.meta.env.VITE_API_BASE_URL': JSON.stringify(apiBaseUrl),
     },

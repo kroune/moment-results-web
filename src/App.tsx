@@ -8,7 +8,8 @@ import { ResultsApp } from './components/ResultsApp';
 type AuthState = AuthInitialization | { status: 'authenticated'; key: string } | { status: 'connection-error'; key: string };
 
 export default function App({ initialAuth }: { initialAuth: AuthInitialization }) {
-  const [auth, setAuth] = useState<AuthState>(initialAuth);
+  const demoRequested = import.meta.env.DEV && new URLSearchParams(window.location.search).get('demo') === '1';
+  const [auth, setAuth] = useState<AuthState>(() => demoRequested ? { status: 'checking', key: 'demo' } : initialAuth);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -43,16 +44,38 @@ export default function App({ initialAuth }: { initialAuth: AuthInitialization }
     }
   }, []);
 
+  const openDemo = useCallback(async () => {
+    if (!import.meta.env.DEV) return;
+    setError('');
+    setBusy(true);
+    try {
+      const { createDemoSnapshot } = await import('./lib/demo');
+      clearAccessKey(window.localStorage);
+      setSnapshot(createDemoSnapshot());
+      setAuth({ status: 'authenticated', key: 'demo' });
+    } catch {
+      setSnapshot(null);
+      setAuth({ status: 'anonymous', key: null });
+      setError('Не удалось открыть тестовые данные. Перезапустите dev-сервер и попробуйте ещё раз.');
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
   useEffect(() => {
-    if (initialAuth.status === 'checking') void authenticate(initialAuth.key, true);
-  }, [authenticate, initialAuth]);
+    if (demoRequested) void openDemo();
+    else if (initialAuth.status === 'checking') void authenticate(initialAuth.key, true);
+  }, [authenticate, demoRequested, initialAuth, openDemo]);
 
   function logout() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('demo');
+    url.hash = '#/participants';
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
     clearAccessKey(window.localStorage);
     setSnapshot(null);
     setError('');
     setAuth({ status: 'anonymous', key: null });
-    window.location.hash = '#/participants';
   }
 
   if (auth.status === 'checking') return <LoadingScreen />;
